@@ -1,0 +1,58 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: van_mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - van_mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile.dev
+    container_name: van_server
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    env_file:
+      - ./server/.env
+    environment:
+      PORT: 5000
+      NODE_ENV: development
+      CLIENT_URL: http://localhost:5173
+      # Overrides Atlas URI so local dev talks directly to the Docker Mongo container
+      MONGODB_URI: mongodb://mongo:27017/van_portfolio
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./server:/app
+      - /app/node_modules
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile.dev
+    container_name: van_client
+    restart: unless-stopped
+    depends_on:
+      - server
+    environment:
+      VITE_PROXY_TARGET: http://server:5000
+      CHOKIDAR_USEPOLLING: "true"
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./client:/app
+      - /app/node_modules
+
+volumes:
+  van_mongo_data:
