@@ -36,8 +36,8 @@ export function LivingSpineOverlay() {
 export function HumanThreadMark({ className = '' }) {
   return (
     <div className={`relative flex flex-col items-center w-full max-w-[520px] ${className}`}>
-      {/* Subtle 1px vertical spine lead-in */}
-      <span aria-hidden="true" className="block h-10 w-px bg-ink/15" />
+      {/* Subtle 1px vertical spine lead-in (desktop only — aligns to centered axis) */}
+      <span aria-hidden="true" className="hidden md:block h-10 w-px bg-ink/15" />
 
       {/* Uploaded continuous-line hands — mix-blend-multiply dissolves white background into alabaster */}
       <div className="relative w-full py-2">
@@ -54,8 +54,8 @@ export function HumanThreadMark({ className = '' }) {
         />
       </div>
 
-      {/* Subtle 1px vertical spine continuation */}
-      <span aria-hidden="true" className="block h-8 w-px bg-ink/15" />
+      {/* Subtle 1px vertical spine continuation (desktop only) */}
+      <span aria-hidden="true" className="hidden md:block h-8 w-px bg-ink/15" />
     </div>
   );
 }

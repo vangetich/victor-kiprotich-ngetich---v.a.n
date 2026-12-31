@@ -8,6 +8,57 @@ const LANE_DEFS = [
   { numeral: '03', label: 'Bespoke Web', matches: ['Bespoke Web', 'Full-Stack'] },
 ];
 
+const FILTER_TABS = [
+  { id: 'All', label: 'All' },
+  { id: 'Branding', label: 'Branding' },
+  { id: 'UI/UX', label: 'UI/UX' },
+  { id: 'Editorial', label: 'Editorial' },
+  { id: 'Full-Stack', label: 'Full-Stack' },
+];
+
+function matchesProjectFilter(project, filterId) {
+  if (filterId === 'All') return true;
+
+  const category = (project.category || '').toLowerCase();
+  const haystack = [
+    project.category,
+    project.summary,
+    project.uxApproach,
+    ...(project.techStack || []),
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+
+  switch (filterId) {
+    case 'Branding':
+      return (
+        category.includes('bespoke') ||
+        category.includes('brand') ||
+        haystack.includes('identity') ||
+        haystack.includes('domain strategy')
+      );
+    case 'UI/UX':
+      return (
+        category.includes('ui/ux') ||
+        category.includes('design systems') ||
+        haystack.includes('ux')
+      );
+    case 'Editorial':
+      return (
+        category.includes('editorial') ||
+        category.includes('bespoke') ||
+        haystack.includes('editorial') ||
+        haystack.includes('paper-inspired') ||
+        haystack.includes('reading')
+      );
+    case 'Full-Stack':
+      return category.includes('full-stack') || haystack.includes('node.js') || haystack.includes('mongodb');
+    default:
+      return true;
+  }
+}
+
 function ArchitecturalDetailModal({ project, onClose, isLiveApi }) {
   const closeRef = useRef(null);
 
@@ -44,7 +95,7 @@ function ArchitecturalDetailModal({ project, onClose, isLiveApi }) {
         type="button"
         aria-label="Close case study detail"
         onClick={onClose}
-        className="fixed inset-0 bg-ink/45 backdrop-blur-[2px] transition-opacity duration-300 opacity-100 starting:opacity-0 cursor-pointer"
+        className="fixed inset-0 bg-ink/55 backdrop-blur-[2px] transition-opacity duration-300 opacity-100 starting:opacity-0 cursor-pointer"
       />
 
       {/* Gallery-white architectural modal — crisp 1px border, zero heavy drop shadows */}
@@ -112,7 +163,7 @@ function ArchitecturalDetailModal({ project, onClose, isLiveApi }) {
               </div>
 
               {project.metrics?.length > 0 && (
-                <div className="grid grid-cols-3 divide-x divide-hairline border border-hairline bg-alabaster">
+                <div className="grid grid-cols-1 divide-y divide-hairline border border-hairline bg-alabaster sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                   {project.metrics.slice(0, 3).map((m) => (
                     <div key={m.label} className="p-3.5 text-center">
                       <p className="font-serif text-lg leading-tight text-ink tabular-nums">
@@ -168,17 +219,47 @@ function ArchitecturalDetailModal({ project, onClose, isLiveApi }) {
 }
 
 export default function ApertureStage({ projects = [], loading = false, isLiveApi = false }) {
+  const [activeFilter, setActiveFilter] = useState('All');
   const [activeIdx, setActiveIdx] = useState(0);
   const [pageOffset, setPageOffset] = useState(0);
   const [selectedProject, setSelectedProject] = useState(null);
 
+  const filterCounts = useMemo(
+    () =>
+      Object.fromEntries(
+        FILTER_TABS.map((tab) => [
+          tab.id,
+          projects.filter((project) => matchesProjectFilter(project, tab.id)).length,
+        ])
+      ),
+    [projects]
+  );
+
+  const filteredProjects = useMemo(
+    () => projects.filter((project) => matchesProjectFilter(project, activeFilter)),
+    [projects, activeFilter]
+  );
+
   const { columns, peekProject } = useMemo(() => {
-    if (!projects.length) return { columns: [], peekProject: null };
+    if (!filteredProjects.length) return { columns: [], peekProject: null };
+
+    if (activeFilter !== 'All') {
+      const visible = filteredProjects.slice(0, 3).map((project, idx) => ({
+        numeral: String(idx + 1).padStart(2, '0'),
+        label: project.category,
+        project,
+      }));
+      const peek = filteredProjects.length > 3 ? filteredProjects[3] : null;
+      return { columns: visible, peekProject: peek };
+    }
 
     const rotated =
-      projects.length > 3
-        ? [...projects.slice(pageOffset % projects.length), ...projects.slice(0, pageOffset % projects.length)]
-        : projects;
+      filteredProjects.length > 3
+        ? [
+            ...filteredProjects.slice(pageOffset % filteredProjects.length),
+            ...filteredProjects.slice(0, pageOffset % filteredProjects.length),
+          ]
+        : filteredProjects;
 
     const used = new Set();
     const mapped = LANE_DEFS.map((lane) => {
@@ -194,11 +275,17 @@ export default function ApertureStage({ projects = [], loading = false, isLiveAp
 
     const peek = rotated.find((p) => !used.has(p._id || p.slug)) || null;
     return { columns: mapped, peekProject: peek };
-  }, [projects, pageOffset]);
+  }, [filteredProjects, activeFilter, pageOffset]);
+
+  const handleSelectFilter = (filterId) => {
+    setActiveFilter(filterId);
+    setActiveIdx(0);
+    setPageOffset(0);
+  };
 
   const cycleNext = () => {
-    if (projects.length <= 3) return;
-    setPageOffset((prev) => (prev + 1) % projects.length);
+    if (filteredProjects.length <= 3) return;
+    setPageOffset((prev) => (prev + 1) % filteredProjects.length);
     setActiveIdx(0);
   };
 
@@ -221,7 +308,7 @@ export default function ApertureStage({ projects = [], loading = false, isLiveAp
   return (
     <div className="relative overflow-x-clip">
       <div className="mx-auto max-w-6xl pl-9 pr-5 md:px-10">
-        <div className="mb-10 flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-6">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-6">
           <div className="flex items-baseline gap-4">
             <span className="font-serif text-[2.25rem] md:text-[2.75rem] leading-none text-ink-muted tabular-nums">
               II
@@ -236,11 +323,11 @@ export default function ApertureStage({ projects = [], loading = false, isLiveAp
             </div>
           </div>
 
-          {projects.length > 3 && (
+          {activeFilter === 'All' && filteredProjects.length > 3 && (
             <button
               type="button"
               onClick={cycleNext}
-              className="inline-flex items-center gap-2 rounded-full border border-hairline bg-gallery px-4 py-2 text-xs font-medium text-ink transition-colors hover:border-ochre cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-full border border-hairline bg-gallery px-4 py-2 text-xs font-medium text-ink transition-colors hover:border-ochre cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ochre"
             >
               <span>Next Triad</span>
               <span aria-hidden="true" className="text-ochre">→</span>
@@ -248,8 +335,67 @@ export default function ApertureStage({ projects = [], loading = false, isLiveAp
           )}
         </div>
 
-        {/* Centered rounded-2xl panoramic 3-column showcase with 1px translucent white hairlines */}
-        <div className="flex flex-col overflow-hidden rounded-2xl border border-hairline bg-ink md:h-[520px] md:flex-row">
+        {/* Interactive Category Filter Bar (Tailwind v4 smooth transitions) */}
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+          <div
+            role="group"
+            aria-label="Filter projects by category"
+            className="flex flex-wrap items-center gap-2"
+          >
+            {FILTER_TABS.map((tab) => {
+              const isSelected = activeFilter === tab.id;
+              const count = filterCounts[tab.id] ?? 0;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => handleSelectFilter(tab.id)}
+                  className={`inline-flex h-9 items-center gap-2 rounded-full border px-4 text-xs transition-all duration-300 ease-editorial cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ochre ${
+                    isSelected
+                      ? 'border-ochre bg-ochre text-ink font-semibold'
+                      : 'border-hairline bg-gallery text-ink-muted hover:border-ink/40 hover:text-ink'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  <span
+                    className={`tabular-nums text-[0.68rem] transition-colors ${
+                      isSelected ? 'text-ink/75' : 'text-ink-muted/65'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex items-center gap-3 text-xs text-ink-muted tabular-nums"
+          >
+            <span>
+              Showing {filteredProjects.length} of {projects.length}{' '}
+              {projects.length === 1 ? 'project' : 'projects'}
+            </span>
+            {activeFilter !== 'All' && (
+              <button
+                type="button"
+                onClick={() => handleSelectFilter('All')}
+                className="text-ink underline decoration-ochre underline-offset-4 transition-opacity hover:opacity-75 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ochre"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Centered rounded-2xl panoramic showcase with 1px translucent white hairlines */}
+        <div
+          key={`stage-${activeFilter}-${pageOffset}`}
+          className="flex flex-col overflow-hidden rounded-2xl border border-hairline bg-ink lg:h-[520px] lg:flex-row transition-[opacity,transform] duration-400 ease-editorial opacity-100 translate-y-0 starting:opacity-0 starting:translate-y-2"
+        >
           {columns.map(({ numeral, label, project }, idx) => {
             const isActive = activeIdx === idx;
             return (
@@ -273,10 +419,10 @@ export default function ApertureStage({ projects = [], loading = false, isLiveAp
                     setSelectedProject(project);
                   }
                 }}
-                className={`@container group relative flex flex-col justify-between overflow-hidden border-b border-gallery/25 p-6 sm:p-7 transition-[flex-grow,min-height] duration-500 ease-out last:border-b-0 md:min-h-0 md:border-r md:border-b-0 md:last:border-r-0 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ochre ${
+                className={`@container group relative flex flex-col justify-between overflow-hidden border-b border-gallery/25 p-6 sm:p-7 transition-[flex-grow,min-height] duration-500 ease-out last:border-b-0 lg:min-h-0 lg:border-r lg:border-b-0 lg:last:border-r-0 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ochre ${
                   isActive
-                    ? 'min-h-[340px] md:flex-[1.6]'
-                    : 'min-h-[120px] md:flex-[0.85]'
+                    ? 'min-h-[340px] lg:flex-[1.6]'
+                    : 'min-h-[140px] lg:flex-[0.85]'
                 }`}
               >
                 <img
@@ -333,7 +479,7 @@ export default function ApertureStage({ projects = [], loading = false, isLiveAp
                     <div
                       className={`overflow-hidden transition-all duration-500 ease-out ${
                         isActive
-                          ? 'mt-2.5 max-h-56 opacity-100'
+                          ? 'mt-2.5 max-h-[460px] opacity-100'
                           : 'mt-0 max-h-0 opacity-0'
                       }`}
                     >
@@ -342,13 +488,13 @@ export default function ApertureStage({ projects = [], loading = false, isLiveAp
                       </p>
 
                       {project.metrics?.length > 0 && (
-                        <div className="mt-3.5 grid grid-cols-3 divide-x divide-gallery/20 border border-gallery/25 bg-ink/55 backdrop-blur-[2px]">
+                        <div className="mt-3.5 grid grid-cols-1 divide-y divide-gallery/20 border border-gallery/25 bg-ink/55 backdrop-blur-[2px] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                           {project.metrics.slice(0, 3).map((m) => (
-                            <div key={m.label} className="px-2.5 py-2 @sm:px-3 @sm:py-2.5">
+                            <div key={m.label} className="px-3 py-2 @sm:py-2.5">
                               <span className="block font-serif text-sm @sm:text-base leading-tight text-gallery tabular-nums">
                                 {m.value}
                               </span>
-                              <span className="mt-0.5 block truncate text-[0.6rem] uppercase tracking-[0.07em] text-gallery/65">
+                              <span className="mt-0.5 block text-[0.6rem] uppercase tracking-[0.07em] text-gallery/65">
                                 {m.label}
                               </span>
                             </div>
@@ -378,10 +524,17 @@ export default function ApertureStage({ projects = [], loading = false, isLiveAp
           })}
         </div>
 
-        {/* Hairline 3-column Quantitative Impact Grid below the panoramic stage */}
+        {/* Hairline Quantitative Impact Grid below the panoramic stage */}
         <div
+          key={`metrics-${activeFilter}-${pageOffset}`}
           aria-label="Case study impact metrics"
-          className="mt-6 grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-hairline border border-hairline bg-gallery"
+          className={`mt-6 grid grid-cols-1 divide-y lg:divide-y-0 lg:divide-x divide-hairline border border-hairline bg-gallery transition-[opacity,transform] duration-400 ease-editorial opacity-100 translate-y-0 starting:opacity-0 starting:translate-y-2 ${
+            columns.length === 1
+              ? 'lg:grid-cols-1'
+              : columns.length === 2
+                ? 'lg:grid-cols-2'
+                : 'lg:grid-cols-3'
+          }`}
         >
           {columns.map(({ numeral, label, project }, idx) => {
             const isActive = activeIdx === idx;
@@ -442,7 +595,7 @@ export default function ApertureStage({ projects = [], loading = false, isLiveAp
           onClick={cycleNext}
           aria-label={`Reveal next project: ${peekProject.title}`}
           title={`Next: ${peekProject.title}`}
-          className="pointer-events-auto absolute top-[128px] right-0 hidden h-[480px] w-10 overflow-hidden rounded-l-xl border-y border-l border-hairline bg-ink opacity-35 transition-opacity duration-300 hover:opacity-75 xl:block cursor-pointer"
+          className="pointer-events-auto absolute top-[190px] right-0 hidden h-[480px] w-10 overflow-hidden rounded-l-xl border-y border-l border-hairline bg-ink opacity-35 transition-opacity duration-300 hover:opacity-75 xl:block cursor-pointer"
         >
           <img
             src={peekProject.heroImage}

@@ -8,6 +8,49 @@ import portraitImg from '../assets/van-portrait.jpg';
 
 const SCOPES = ['UI/UX Design', 'MERN Web App', 'Design Audit', 'Consultation'];
 
+const GUIDING_PRINCIPLES = [
+  {
+    id: 'restraint',
+    numeral: '01',
+    title: 'Restraint as Signal',
+    summary:
+      'When every element shouts for attention, nothing earns trust. Removing visual noise lets the client’s substance hold the room.',
+    practiceNote:
+      'Every project begins with a subtraction audit: eliminating redundant badges, ornamental shadows, and competing calls to action until a single focal point anchors each screen.',
+    artifact: 'Subtraction & hierarchy audit',
+  },
+  {
+    id: 'grids',
+    numeral: '02',
+    title: 'Structural Grids Before Ornament',
+    summary:
+      'Enduring web interfaces behave like quiet architecture. Proportional spines, consistent gutters, and 1px hairlines age far better than decorative effects.',
+    practiceNote:
+      'Layouts are drafted on explicit mathematical baselines before surface styling begins, guaranteeing clean alignment across widescreen desktops, tablets, and narrow mobile viewports.',
+    artifact: 'Baseline grid & spine ratio',
+  },
+  {
+    id: 'typography',
+    numeral: '03',
+    title: 'Typography Carries the Architecture',
+    summary:
+      'Most perceived interface quality comes down to proportion, line measure, optical spacing, and the quiet tension between serif and sans.',
+    practiceNote:
+      'Classical editorial serifs anchor identity and chapter numerals while clean geometric sans-serifs govern dense controls, body prose, and tabular figures.',
+    artifact: 'Paired optical scale & measure',
+  },
+  {
+    id: 'longevity',
+    numeral: '04',
+    title: 'Longevity Over Trend',
+    summary:
+      'Several years on the web teaches what lasts. Accessible contrast, crisp semantic code, and honest utility outlive every passing visual fad.',
+    practiceNote:
+      'Every design token maps cleanly to native CSS variables and WCAG AA contrast pairs, ensuring engineering teams can maintain the system confidently for years.',
+    artifact: 'Semantic token & AA parity',
+  },
+];
+
 const FALLBACK_BIO = [
   'Victor Kiprotich Ngetich (V.A.N) unites art, advertising, product design, and full-stack web development within an AI-assisted design practice. Treating modern AI tools as creative instruments rather than shortcuts, he shapes original ideas into digital products built on calm clarity, durable structure, and human trust.',
   'Grounded in a BSc in Information Technology (Network Administration, Design & Computing Technology) and years of real-world IT infrastructure, monitoring, and evaluation systems work, he treats every layout as both a refined composition and dependable engineering.',
@@ -19,6 +62,7 @@ export default function HomePage() {
   const [projects, setProjects] = useState(FALLBACK_PROJECTS);
   const [isLiveApi, setIsLiveApi] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [activePrincipleId, setActivePrincipleId] = useState(null);
   const [philosophyRevealed, setPhilosophyRevealed] = useState(() => {
     if (typeof window === 'undefined') return true;
     return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -128,21 +172,21 @@ export default function HomePage() {
         aria-label="Introduction"
         className="mineral-plaster relative z-20 flex min-h-[90svh] flex-col border-b border-hairline overflow-hidden"
       >
-        {/* Horizontal 1px crosshair bisecting the 4 quadrants */}
+        {/* Horizontal 1px crosshair bisecting the 4 quadrants (shifted slightly up on mobile to clear H1) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 h-px bg-hairline"
+          className="pointer-events-none absolute inset-x-0 top-[36%] md:top-1/2 -translate-y-1/2 h-px bg-hairline"
         />
         {/* Delicate ochre crosshair registration mark at center intersection */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute left-5 md:left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center"
+          className="pointer-events-none absolute left-5 md:left-1/2 top-[36%] md:top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center"
         >
           <span className="block w-4 h-px bg-ochre" />
           <span className="block absolute h-4 w-px bg-ochre" />
         </div>
 
-        <div className="relative z-10 mx-auto flex w-full max-w-[1280px] flex-1 flex-col pl-9 pr-5 md:px-10 lg:px-12">
+        <div className="relative z-10 mx-auto flex w-full max-w-[1280px] flex-1 flex-col pl-10 pr-6 md:px-10 lg:px-12">
           {/* Upper Half: Top-Left Pill Metadata Chips | Top-Right Coordinates */}
           <div className="grid flex-1 grid-cols-1 md:grid-cols-2 min-h-[38svh]">
             <div className="flex flex-col justify-start pt-10 sm:pt-12 md:pt-14 pb-8 md:pr-10 lg:pr-16">
@@ -303,6 +347,86 @@ export default function HomePage() {
                   </div>
                 </figcaption>
               </figure>
+            </div>
+          </div>
+
+          {/* Four Guiding Principles — hover / focus / tap to expand as needed */}
+          <div
+            className="van-fade-reveal mt-16 md:mt-20 border-t border-hairline pt-10"
+            onMouseLeave={() => setActivePrincipleId(null)}
+          >
+            <p className="mb-6 text-xs font-medium tracking-[0.04em] text-ink-muted">
+              Four Guiding Principles — select to inspect practice notes
+            </p>
+
+            <div className="border border-hairline bg-gallery divide-y divide-hairline">
+              {GUIDING_PRINCIPLES.map((principle) => {
+                const isExpanded = activePrincipleId === principle.id;
+                return (
+                  <div
+                    key={principle.id}
+                    onMouseEnter={() => setActivePrincipleId(principle.id)}
+                    className={`transition-colors duration-250 ease-editorial ${
+                      isExpanded ? 'bg-alabaster' : 'bg-gallery hover:bg-alabaster/70'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setActivePrincipleId((prev) =>
+                          prev === principle.id ? null : principle.id
+                        )
+                      }
+                      onFocus={() => setActivePrincipleId(principle.id)}
+                      aria-expanded={isExpanded}
+                      className="group flex w-full items-start justify-between gap-5 px-5 sm:px-7 py-5 md:py-6 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ochre"
+                    >
+                      <div className="flex items-baseline gap-4 min-w-0">
+                        <span
+                          className={`font-serif text-lg tabular-nums shrink-0 transition-colors duration-200 ${
+                            isExpanded ? 'text-ochre' : 'text-ink-muted'
+                          }`}
+                        >
+                          {principle.numeral}
+                        </span>
+                        <h3
+                          className={`font-serif text-[1.45rem] md:text-[1.65rem] font-normal leading-tight transition-colors duration-200 ${
+                            isExpanded
+                              ? 'text-ink'
+                              : 'text-ink-muted group-hover:text-ink'
+                          }`}
+                        >
+                          {principle.title}
+                        </h3>
+                      </div>
+
+                      <span
+                        aria-hidden="true"
+                        className={`mt-1.5 font-sans text-lg leading-none shrink-0 transition-colors duration-200 ${
+                          isExpanded ? 'text-ochre' : 'text-ink-muted'
+                        }`}
+                      >
+                        {isExpanded ? '−' : '+'}
+                      </span>
+                    </button>
+
+                    {isExpanded && (
+                      <div className="px-5 sm:px-7 pb-7 pt-1 pl-12 sm:pl-16 space-y-3 border-t border-hairline/70 transition-[opacity,transform] duration-250 ease-editorial opacity-100 translate-y-0 starting:opacity-0 starting:translate-y-1">
+                        <p className="max-w-[68ch] text-[0.9375rem] leading-[1.7] text-ink">
+                          {principle.summary}
+                        </p>
+                        <p className="max-w-[68ch] text-sm leading-[1.7] text-ink-muted">
+                          {principle.practiceNote}
+                        </p>
+                        <div className="pt-2 flex items-center gap-3 text-xs text-ink-muted">
+                          <span aria-hidden="true" className="inline-block h-px w-6 bg-ochre" />
+                          <span>In practice · {principle.artifact}</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>

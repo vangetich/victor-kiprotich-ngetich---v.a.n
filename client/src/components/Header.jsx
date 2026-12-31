@@ -193,7 +193,7 @@ export default function Header() {
             type="button"
             aria-label="Close navigation menu"
             onClick={() => setDrawerOpen(false)}
-            className="fixed inset-0 bg-ink/45 backdrop-blur-[2px] transition-opacity duration-300 ease-editorial opacity-100 starting:opacity-0 cursor-pointer"
+            className="fixed inset-0 bg-ink/55 backdrop-blur-[2px] transition-opacity duration-300 ease-editorial opacity-100 starting:opacity-0 cursor-pointer"
           />
 
           {/* Full-height slide-over panel using Tailwind v4 starting: transition utilities */}
