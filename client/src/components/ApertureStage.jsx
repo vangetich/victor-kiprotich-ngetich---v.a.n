@@ -318,10 +318,22 @@ export default function ApertureStage({ projects = [], loading = false, isLiveAp
                       {project.title}
                     </h3>
 
+                    {/* Compact quantitative highlight visible on collapsed panes */}
+                    {!isActive && project.metrics?.[0] && (
+                      <div className="mt-2.5 flex items-baseline gap-2 border-t border-gallery/20 pt-2">
+                        <span className="font-serif text-base leading-none text-ochre tabular-nums">
+                          {project.metrics[0].value}
+                        </span>
+                        <span className="truncate text-[0.65rem] uppercase tracking-[0.08em] text-gallery/70">
+                          {project.metrics[0].label}
+                        </span>
+                      </div>
+                    )}
+
                     <div
                       className={`overflow-hidden transition-all duration-500 ease-out ${
                         isActive
-                          ? 'mt-2.5 max-h-40 opacity-100'
+                          ? 'mt-2.5 max-h-56 opacity-100'
                           : 'mt-0 max-h-0 opacity-0'
                       }`}
                     >
@@ -330,15 +342,16 @@ export default function ApertureStage({ projects = [], loading = false, isLiveAp
                       </p>
 
                       {project.metrics?.length > 0 && (
-                        <div className="mt-3 flex flex-wrap gap-2">
-                          {project.metrics.slice(0, 2).map((m) => (
-                            <span
-                              key={m.label}
-                              className="inline-flex items-center gap-1.5 border border-gallery/25 bg-ink/45 px-2.5 py-1 text-[0.68rem] text-gallery/90 backdrop-blur-[2px]"
-                            >
-                              <span className="text-gallery/60">{m.label}:</span>
-                              <span className="font-medium text-gallery">{m.value}</span>
-                            </span>
+                        <div className="mt-3.5 grid grid-cols-3 divide-x divide-gallery/20 border border-gallery/25 bg-ink/55 backdrop-blur-[2px]">
+                          {project.metrics.slice(0, 3).map((m) => (
+                            <div key={m.label} className="px-2.5 py-2 @sm:px-3 @sm:py-2.5">
+                              <span className="block font-serif text-sm @sm:text-base leading-tight text-gallery tabular-nums">
+                                {m.value}
+                              </span>
+                              <span className="mt-0.5 block truncate text-[0.6rem] uppercase tracking-[0.07em] text-gallery/65">
+                                {m.label}
+                              </span>
+                            </div>
                           ))}
                         </div>
                       )}
@@ -361,6 +374,62 @@ export default function ApertureStage({ projects = [], loading = false, isLiveAp
                   </div>
                 </div>
               </article>
+            );
+          })}
+        </div>
+
+        {/* Hairline 3-column Quantitative Impact Grid below the panoramic stage */}
+        <div
+          aria-label="Case study impact metrics"
+          className="mt-6 grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-hairline border border-hairline bg-gallery"
+        >
+          {columns.map(({ numeral, label, project }, idx) => {
+            const isActive = activeIdx === idx;
+            return (
+              <button
+                key={`metrics-${numeral}-${project.slug}`}
+                type="button"
+                onMouseEnter={() => setActiveIdx(idx)}
+                onFocus={() => setActiveIdx(idx)}
+                onClick={() => setSelectedProject(project)}
+                className={`group flex flex-col justify-between p-6 text-left transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ochre ${
+                  isActive ? 'bg-alabaster' : 'bg-gallery hover:bg-alabaster/70'
+                }`}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 text-[0.68rem] uppercase tracking-[0.08em] text-ink-muted">
+                    <span>
+                      <span className={`mr-1.5 tabular-nums ${isActive ? 'text-ochre font-semibold' : ''}`}>
+                        {numeral}
+                      </span>
+                      {label}
+                    </span>
+                    <span className="tabular-nums">{project.year}</span>
+                  </div>
+
+                  <h3 className="mt-2 font-serif text-xl leading-snug font-normal text-ink">
+                    {project.title}
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+                    {project.coreOutcome}
+                  </p>
+                </div>
+
+                {project.metrics?.length > 0 && (
+                  <dl className="mt-5 grid grid-cols-1 gap-3 border-t border-hairline pt-4 sm:grid-cols-3">
+                    {project.metrics.slice(0, 3).map((m) => (
+                      <div key={m.label} className="min-w-0">
+                        <dd className="font-serif text-[length:var(--text-metric)] leading-snug text-ink tabular-nums">
+                          {m.value}
+                        </dd>
+                        <dt className="mt-0.5 text-[0.62rem] uppercase tracking-[0.06em] text-ink-muted">
+                          {m.label}
+                        </dt>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </button>
             );
           })}
         </div>
