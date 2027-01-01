@@ -5,9 +5,9 @@
  */
 export const FALLBACK_PROJECTS = [
   {
-    _id: 'local-elewa-dawati',
-    title: 'Elewa (Elewa Dawati)',
-    slug: 'elewa-dawati',
+    _id: 'local-elewa-soma-andika',
+    title: 'Elewa (Soma Andika)',
+    slug: 'elewa-soma-andika',
     category: 'Design Systems',
     laneLabel: 'Design Systems',
     year: '2026',

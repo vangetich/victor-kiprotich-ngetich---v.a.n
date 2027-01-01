@@ -1,14 +1,33 @@
 import { v2 as cloudinary } from 'cloudinary';
+import { isCloudinaryConfigured } from './env.js';
 
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
-  secure: true,
-});
+const ensureConfigured = () => {
+  if (!isCloudinaryConfigured()) {
+    const err = new Error(
+      'Cloudinary is not configured. Add CLOUDINARY_* keys to server/.env or paste a direct HTTPS image URL.'
+    );
+    err.status = 503;
+    throw err;
+  }
+
+  cloudinary.config({
+    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+    api_key: process.env.CLOUDINARY_API_KEY,
+    api_secret: process.env.CLOUDINARY_API_SECRET,
+    secure: true,
+  });
+};
+
+export { isCloudinaryConfigured };
 
 export const uploadBufferToCloudinary = (buffer, folder = 'van-portfolio/projects') =>
   new Promise((resolve, reject) => {
+    try {
+      ensureConfigured();
+    } catch (err) {
+      return reject(err);
+    }
+
     const stream = cloudinary.uploader.upload_stream(
       {
         folder,
@@ -28,7 +47,9 @@ export const uploadBufferToCloudinary = (buffer, folder = 'van-portfolio/project
     stream.end(buffer);
   });
 
-export const deleteFromCloudinary = (publicId) =>
-  cloudinary.uploader.destroy(publicId, { resource_type: 'image' });
+export const deleteFromCloudinary = (publicId) => {
+  ensureConfigured();
+  return cloudinary.uploader.destroy(publicId, { resource_type: 'image' });
+};
 
 export default cloudinary;

@@ -5,7 +5,9 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "seed": "node seed/seedData.js"
+    "seed": "node seed/seedData.js",
+    "test:unit": "node --test tests/app.unit.test.js",
+    "test:e2e": "node --test tests/auth-cms.e2e.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

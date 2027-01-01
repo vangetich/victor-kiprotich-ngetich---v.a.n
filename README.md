@@ -25,7 +25,7 @@ Open `server/.env` and update:
 - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, & `CLOUDINARY_API_SECRET` — from your Cloudinary Console dashboard (media uploads)
 
 ### 3. Seed MongoDB
-Populates V.A.N's profile, 17-year craft eras, 4 case studies (`AthenaLib`, `EOS`, `Gilead & Forge`, `Elewa Dawati`), and your admin login:
+Populates V.A.N's profile, 17-year craft eras, 4 case studies (`AthenaLib`, `EOS`, `Gilead & Forge`, `Elewa (Soma Andika)`), and your admin login:
 ```bash
 npm run seed
 ```

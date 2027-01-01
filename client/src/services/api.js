@@ -18,6 +18,12 @@ const request = async (url, options = {}) => {
 };
 
 export const api = {
+  getHealth: async () => {
+    const res = await fetch('/api/health', { credentials: 'include' });
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, status: res.status, ...data };
+  },
+
   getProfile: () => request('/api/profile'),
   updateProfile: (payload) =>
     request('/api/profile', { method: 'PATCH', body: JSON.stringify(payload) }),
@@ -54,4 +60,6 @@ export const api = {
     request('/api/auth/login', { method: 'POST', body: JSON.stringify(credentials) }),
   logout: () => request('/api/auth/logout', { method: 'POST' }),
   getSession: () => request('/api/auth/me'),
+  changePassword: (payload) =>
+    request('/api/auth/change-password', { method: 'POST', body: JSON.stringify(payload) }),
 };

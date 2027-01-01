@@ -145,8 +145,8 @@ const seed = async () => {
       order: 3,
     },
     {
-      title: 'Elewa (Elewa Dawati)',
-      slug: 'elewa-dawati',
+      title: 'Elewa (Soma Andika)',
+      slug: 'elewa-soma-andika',
       category: 'Design Systems',
       year: '2026',
       role: 'Platform Architecture & UX Auditor',

@@ -13,8 +13,39 @@ export default function ImageUploader({
   const [uploading, setUploading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const [error, setError] = useState('');
+  const [urlInput, setUrlInput] = useState('');
 
   const remainingSlots = Math.max(0, maxFiles - value.length);
+
+  const handleAddUrl = () => {
+    const trimmed = urlInput.trim();
+    if (!trimmed) return;
+    try {
+      const parsed = new URL(trimmed);
+      if (!['https:', 'http:'].includes(parsed.protocol)) {
+        setError('Please enter a valid http:// or https:// image URL.');
+        return;
+      }
+    } catch {
+      setError('Please enter a valid image URL.');
+      return;
+    }
+
+    setError('');
+    if (!multiple) {
+      onChange([{ url: trimmed }]);
+    } else if (remainingSlots > 0) {
+      if (value.some((item) => item.url === trimmed)) {
+        setError('That image URL is already added.');
+        return;
+      }
+      onChange([...value, { url: trimmed }].slice(0, maxFiles));
+    } else {
+      setError(`Maximum of ${maxFiles} gallery images reached.`);
+      return;
+    }
+    setUrlInput('');
+  };
 
   const handleFiles = async (fileList) => {
     const files = Array.from(fileList || []).filter((f) => f.type.startsWith('image/'));
@@ -121,6 +152,32 @@ export default function ImageUploader({
       )}
 
       {error && <p className="text-xs text-red-700">{error}</p>}
+
+      {/* Direct URL fallback (works even before Cloudinary keys are added) */}
+      {(multiple ? remainingSlots > 0 : true) && (
+        <div className="flex items-center gap-2">
+          <input
+            type="url"
+            value={urlInput}
+            onChange={(e) => setUrlInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                handleAddUrl();
+              }
+            }}
+            placeholder="Or paste direct HTTPS image URL"
+            className="flex-1 border-b border-hairline bg-transparent py-1.5 text-xs text-ink placeholder:text-ink-muted/70 focus:border-ink focus:outline-none"
+          />
+          <button
+            type="button"
+            onClick={handleAddUrl}
+            className="border border-hairline px-3 py-1 text-[11px] text-ink transition-colors hover:border-ink"
+          >
+            {multiple ? 'Add URL' : 'Use URL'}
+          </button>
+        </div>
+      )}
 
       {/* Uploaded Previews */}
       {value.length > 0 && (

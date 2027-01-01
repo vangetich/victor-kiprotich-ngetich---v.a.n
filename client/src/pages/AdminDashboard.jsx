@@ -34,7 +34,9 @@ export default function AdminDashboard() {
   const [session, setSession] = useState(null);
   const [checking, setChecking] = useState(true);
   const [creds, setCreds] = useState({ email: '', password: '' });
+  const [showPassword, setShowPassword] = useState(false);
   const [authErr, setAuthErr] = useState('');
+  const [apiHealth, setApiHealth] = useState(null);
 
   const [tab, setTab] = useState('projects');
   const [projects, setProjects] = useState([]);
@@ -46,6 +48,12 @@ export default function AdminDashboard() {
   const [heroUploads, setHeroUploads] = useState([]);
   const [galleryUploads, setGalleryUploads] = useState([]);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [confirmDeleteInquiryId, setConfirmDeleteInquiryId] = useState(null);
+  const [passwordForm, setPasswordForm] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: '',
+  });
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
 
@@ -63,6 +71,11 @@ export default function AdminDashboard() {
   };
 
   useEffect(() => {
+    api
+      .getHealth()
+      .then((health) => setApiHealth(health))
+      .catch(() => setApiHealth({ ok: false, database: 'unreachable', cloudinaryConfigured: false }));
+
     api
       .getSession()
       .then((res) => {
@@ -219,26 +232,121 @@ export default function AdminDashboard() {
   };
 
   const handleDeleteProject = async (id) => {
-    await api.deleteProject(id);
-    if (editingId === id) resetForm();
-    setConfirmDeleteId(null);
-    setProjects((prev) => prev.filter((p) => p._id !== id));
-    setNotice('Project deleted.');
+    setNotice('');
+    try {
+      await api.deleteProject(id);
+      if (editingId === id) resetForm();
+      setConfirmDeleteId(null);
+      setProjects((prev) => prev.filter((p) => p._id !== id));
+      setNotice('Project deleted.');
+    } catch (err) {
+      setNotice(`Error: ${err.message}`);
+    }
   };
 
   const handleStatusChange = async (id, status) => {
-    const updated = await api.updateInquiryStatus(id, status);
-    setInquiries((prev) => prev.map((i) => (i._id === id ? updated : i)));
+    setNotice('');
+    try {
+      const updated = await api.updateInquiryStatus(id, status);
+      setInquiries((prev) => prev.map((i) => (i._id === id ? updated : i)));
+      setNotice(`Inquiry marked as ${status}.`);
+    } catch (err) {
+      setNotice(`Error: ${err.message}`);
+    }
   };
 
-  const handleUpdateAvailability = async (e) => {
+  const handleDeleteInquiry = async (id) => {
+    setNotice('');
+    try {
+      await api.deleteInquiry(id);
+      setConfirmDeleteInquiryId(null);
+      setInquiries((prev) => prev.filter((i) => i._id !== id));
+      setNotice('Inquiry deleted.');
+    } catch (err) {
+      setNotice(`Error: ${err.message}`);
+    }
+  };
+
+  const handleUpdateProfile = async (e) => {
     e.preventDefault();
-    const updated = await api.updateProfile({
-      availabilityStatus: profile.availabilityStatus,
-      tagline: profile.tagline,
-    });
-    setProfile(updated);
-    setNotice('Profile header updated.');
+    setNotice('');
+    setSaving(true);
+    try {
+      const updated = await api.updateProfile({
+        availabilityStatus: profile.availabilityStatus,
+        tagline: profile.tagline,
+        philosophyHeading: profile.philosophyHeading,
+        email: profile.email,
+        location: profile.location,
+      });
+      setProfile(updated);
+      setNotice('Profile settings saved to MongoDB.');
+    } catch (err) {
+      setNotice(`Error: ${err.message}`);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    setNotice('');
+
+    if (passwordForm.newPassword.length < 10) {
+      setNotice('Error: New password must be at least 10 characters.');
+      return;
+    }
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      setNotice('Error: New passwords do not match.');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await api.changePassword({
+        currentPassword: passwordForm.currentPassword,
+        newPassword: passwordForm.newPassword,
+      });
+      setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      setNotice('Admin password updated successfully.');
+    } catch (err) {
+      setNotice(`Error: ${err.message}`);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const renderHealthStrip = () => {
+    if (!apiHealth) return null;
+    const isOnline = apiHealth.ok && apiHealth.database === 'connected';
+    return (
+      <div
+        className={`flex flex-wrap items-center justify-between gap-2 border px-3 py-2 text-[11px] ${
+          isOnline
+            ? 'border-hairline bg-alabaster text-ink-muted'
+            : 'border-red-300 bg-red-50/70 text-red-800'
+        }`}
+      >
+        <span>
+          API:{' '}
+          <strong className={isOnline ? 'text-ink' : 'text-red-800'}>
+            {isOnline
+              ? 'Connected'
+              : apiHealth.database === 'disconnected'
+              ? 'Database disconnected'
+              : 'Backend offline'}
+          </strong>
+        </span>
+        {isOnline && (
+          <span>
+            Media:{' '}
+            <strong className="text-ink">
+              {apiHealth.cloudinaryConfigured ? 'Cloudinary ready' : 'URL mode'}
+            </strong>
+          </span>
+        )}
+      </div>
+    );
   };
 
   if (checking) {
@@ -253,6 +361,7 @@ export default function AdminDashboard() {
             <p className="text-[11px] tracking-[0.2em] uppercase text-ink-muted">Owner Portal</p>
             <h1 className="mt-1 font-serif text-3xl text-ink">V.A.N Sign In</h1>
           </div>
+          {renderHealthStrip()}
           <div>
             <label className="block text-[11px] uppercase tracking-widest text-ink-muted">
               Email
@@ -260,25 +369,43 @@ export default function AdminDashboard() {
             <input
               type="email"
               required
+              autoComplete="username"
               value={creds.email}
               onChange={(e) => setCreds({ ...creds, email: e.target.value })}
               className="mt-2 w-full border-b border-hairline py-2 text-sm focus:border-ink focus:outline-none"
             />
           </div>
           <div>
-            <label className="block text-[11px] uppercase tracking-widest text-ink-muted">
-              Password
-            </label>
+            <div className="flex items-center justify-between">
+              <label className="block text-[11px] uppercase tracking-widest text-ink-muted">
+                Password
+              </label>
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="text-[11px] text-ink-muted hover:text-ink"
+              >
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
+            </div>
             <input
-              type="password"
+              type={showPassword ? 'text' : 'password'}
               required
+              autoComplete="current-password"
               value={creds.password}
               onChange={(e) => setCreds({ ...creds, password: e.target.value })}
               className="mt-2 w-full border-b border-hairline py-2 text-sm focus:border-ink focus:outline-none"
             />
           </div>
-          {authErr && <p className="text-xs text-red-700">{authErr}</p>}
-          <button type="submit" className="w-full bg-ink py-3 text-xs font-medium text-gallery">
+          {authErr && (
+            <p role="alert" className="text-xs text-red-700">
+              {authErr}
+            </p>
+          )}
+          <button
+            type="submit"
+            className="w-full bg-ink py-3 text-xs font-medium text-gallery transition-colors hover:bg-ink/90"
+          >
             Authenticate
           </button>
         </form>
@@ -293,12 +420,15 @@ export default function AdminDashboard() {
           <p className="text-[11px] tracking-[0.2em] uppercase text-ink-muted">MERN CMS</p>
           <h1 className="font-serif text-3xl text-ink">V.A.N Studio Admin</h1>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {['projects', 'inquiries', 'profile'].map((t) => (
             <button
               key={t}
               type="button"
-              onClick={() => setTab(t)}
+              onClick={() => {
+                setTab(t);
+                setNotice('');
+              }}
               className={`border px-4 py-2 text-xs capitalize ${
                 tab === t
                   ? 'border-ink bg-ink text-gallery'
@@ -306,6 +436,9 @@ export default function AdminDashboard() {
               }`}
             >
               {t}
+              {t === 'inquiries' && inquiries.filter((i) => i.status === 'new').length > 0
+                ? ` (${inquiries.filter((i) => i.status === 'new').length})`
+                : ''}
             </button>
           ))}
           <button
@@ -318,8 +451,13 @@ export default function AdminDashboard() {
         </div>
       </div>
 
+      <div className="mt-4">{renderHealthStrip()}</div>
+
       {notice && (
-        <p className={`mt-4 text-xs ${notice.startsWith('Error:') ? 'text-red-700' : 'text-plum'}`}>
+        <p
+          role={notice.startsWith('Error:') ? 'alert' : 'status'}
+          className={`mt-4 text-xs ${notice.startsWith('Error:') ? 'text-red-700' : 'text-plum'}`}
+        >
           {notice}
         </p>
       )}
@@ -644,22 +782,50 @@ export default function AdminDashboard() {
           {inquiries.length === 0 && <p className="text-sm text-ink-muted">No inquiries yet.</p>}
           {inquiries.map((inq) => (
             <div key={inq._id} className="border border-hairline bg-gallery p-6">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="font-medium text-ink">
                     {inq.name} <span className="text-ink-muted">({inq.email})</span>
                   </p>
                   <p className="text-xs text-plum">{inq.scope}</p>
                 </div>
-                <select
-                  value={inq.status}
-                  onChange={(e) => handleStatusChange(inq._id, e.target.value)}
-                  className="border border-hairline px-3 py-1 text-xs"
-                >
-                  <option value="new">New</option>
-                  <option value="read">Read</option>
-                  <option value="replied">Replied</option>
-                </select>
+                <div className="flex items-center gap-3">
+                  <select
+                    value={inq.status}
+                    onChange={(e) => handleStatusChange(inq._id, e.target.value)}
+                    className="border border-hairline px-3 py-1 text-xs"
+                  >
+                    <option value="new">New</option>
+                    <option value="read">Read</option>
+                    <option value="replied">Replied</option>
+                  </select>
+                  {confirmDeleteInquiryId === inq._id ? (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteInquiry(inq._id)}
+                        className="bg-red-700 px-2 py-1 text-[11px] text-gallery"
+                      >
+                        Confirm
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteInquiryId(null)}
+                        className="text-[11px] text-ink-muted"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteInquiryId(inq._id)}
+                      className="text-xs text-red-700 hover:underline"
+                    >
+                      Delete
+                    </button>
+                  )}
+                </div>
               </div>
               <p className="mt-3 text-sm leading-relaxed text-ink-muted">{inq.message}</p>
             </div>
@@ -668,34 +834,142 @@ export default function AdminDashboard() {
       )}
 
       {tab === 'profile' && profile && (
-        <form
-          onSubmit={handleUpdateAvailability}
-          className="mt-10 max-w-xl space-y-6 border border-hairline bg-gallery p-8"
-        >
-          <div>
-            <label className="block text-[11px] uppercase tracking-widest text-ink-muted">
-              Availability Chip
-            </label>
-            <input
-              value={profile.availabilityStatus}
-              onChange={(e) => setProfile({ ...profile, availabilityStatus: e.target.value })}
-              className="mt-2 w-full border-b border-hairline py-2 text-sm focus:border-ink focus:outline-none"
-            />
-          </div>
-          <div>
-            <label className="block text-[11px] uppercase tracking-widest text-ink-muted">
-              Hero Statement
-            </label>
-            <input
-              value={profile.tagline}
-              onChange={(e) => setProfile({ ...profile, tagline: e.target.value })}
-              className="mt-2 w-full border-b border-hairline py-2 text-sm focus:border-ink focus:outline-none"
-            />
-          </div>
-          <button type="submit" className="bg-ink px-6 py-2.5 text-xs text-gallery">
-            Update Profile
-          </button>
-        </form>
+        <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <form
+            onSubmit={handleUpdateProfile}
+            className="space-y-6 border border-hairline bg-gallery p-8 lg:col-span-7"
+          >
+            <div>
+              <p className="text-[10px] tracking-[0.2em] uppercase text-ink-muted">Public Identity</p>
+              <h2 className="mt-1 font-serif text-2xl text-ink">Profile &amp; Header Settings</h2>
+            </div>
+            <div>
+              <label className="block text-[11px] uppercase tracking-widest text-ink-muted">
+                Availability Chip
+              </label>
+              <input
+                value={profile.availabilityStatus || ''}
+                onChange={(e) => setProfile({ ...profile, availabilityStatus: e.target.value })}
+                className="mt-2 w-full border-b border-hairline py-2 text-sm focus:border-ink focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] uppercase tracking-widest text-ink-muted">
+                Hero Statement
+              </label>
+              <input
+                value={profile.tagline || ''}
+                onChange={(e) => setProfile({ ...profile, tagline: e.target.value })}
+                className="mt-2 w-full border-b border-hairline py-2 text-sm focus:border-ink focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] uppercase tracking-widest text-ink-muted">
+                Philosophy Heading
+              </label>
+              <input
+                value={profile.philosophyHeading || ''}
+                onChange={(e) => setProfile({ ...profile, philosophyHeading: e.target.value })}
+                className="mt-2 w-full border-b border-hairline py-2 text-sm focus:border-ink focus:outline-none"
+              />
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-[11px] uppercase tracking-widest text-ink-muted">
+                  Public Contact Email
+                </label>
+                <input
+                  type="email"
+                  value={profile.email || ''}
+                  onChange={(e) => setProfile({ ...profile, email: e.target.value })}
+                  className="mt-2 w-full border-b border-hairline py-2 text-sm focus:border-ink focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] uppercase tracking-widest text-ink-muted">
+                  Location / Timezone
+                </label>
+                <input
+                  value={profile.location || ''}
+                  onChange={(e) => setProfile({ ...profile, location: e.target.value })}
+                  className="mt-2 w-full border-b border-hairline py-2 text-sm focus:border-ink focus:outline-none"
+                />
+              </div>
+            </div>
+            <button
+              type="submit"
+              disabled={saving}
+              className="border border-ink bg-ink px-6 py-2.5 text-xs text-gallery transition-colors hover:bg-transparent hover:text-ink disabled:opacity-50"
+            >
+              {saving ? 'Saving...' : 'Update Profile'}
+            </button>
+          </form>
+
+          <form
+            onSubmit={handleChangePassword}
+            className="space-y-6 border border-hairline bg-gallery p-8 lg:col-span-5"
+          >
+            <div>
+              <p className="text-[10px] tracking-[0.2em] uppercase text-ink-muted">Security</p>
+              <h2 className="mt-1 font-serif text-2xl text-ink">Change Owner Password</h2>
+              <p className="mt-1 text-xs text-ink-muted">Signed in as {session.email}</p>
+            </div>
+            <div>
+              <label className="block text-[11px] uppercase tracking-widest text-ink-muted">
+                Current Password
+              </label>
+              <input
+                type="password"
+                required
+                autoComplete="current-password"
+                value={passwordForm.currentPassword}
+                onChange={(e) =>
+                  setPasswordForm({ ...passwordForm, currentPassword: e.target.value })
+                }
+                className="mt-2 w-full border-b border-hairline py-2 text-sm focus:border-ink focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] uppercase tracking-widest text-ink-muted">
+                New Password (min 10 chars)
+              </label>
+              <input
+                type="password"
+                required
+                minLength={10}
+                autoComplete="new-password"
+                value={passwordForm.newPassword}
+                onChange={(e) =>
+                  setPasswordForm({ ...passwordForm, newPassword: e.target.value })
+                }
+                className="mt-2 w-full border-b border-hairline py-2 text-sm focus:border-ink focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] uppercase tracking-widest text-ink-muted">
+                Confirm New Password
+              </label>
+              <input
+                type="password"
+                required
+                minLength={10}
+                autoComplete="new-password"
+                value={passwordForm.confirmPassword}
+                onChange={(e) =>
+                  setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })
+                }
+                className="mt-2 w-full border-b border-hairline py-2 text-sm focus:border-ink focus:outline-none"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={saving}
+              className="border border-ink bg-ink px-6 py-2.5 text-xs text-gallery transition-colors hover:bg-transparent hover:text-ink disabled:opacity-50"
+            >
+              {saving ? 'Updating...' : 'Update Password'}
+            </button>
+          </form>
+        </div>
       )}
     </section>
   );

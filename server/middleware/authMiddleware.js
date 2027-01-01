@@ -6,6 +6,10 @@ export const requireAuth = (req, res, next) => {
     return res.status(401).json({ error: 'Authentication required.' });
   }
 
+  if (!process.env.JWT_SECRET) {
+    return res.status(503).json({ error: 'Authentication service is not configured.' });
+  }
+
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     req.adminId = decoded.id;
