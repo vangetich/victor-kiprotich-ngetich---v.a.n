@@ -53,7 +53,7 @@ const GUIDING_PRINCIPLES = [
 
 const FALLBACK_BIO = [
   'Victor Kiprotich Ngetich (V.A.N) unites art, advertising, product design, and full-stack web development within an AI-assisted design practice. Treating modern AI tools as creative instruments rather than shortcuts, he shapes original ideas into digital products built on calm clarity, durable structure, and human trust.',
-  'Grounded in a BSc in Information Technology (Network Administration, Design & Computing Technology) and years of real-world IT infrastructure, monitoring, and evaluation systems work, he treats every layout as both a refined composition and dependable engineering.',
+  'That creative range rests on steady technical footing. Grounded in a BSc in Information Technology (double major in Network Administration, and Design), he continually hones his craft to produce well-thought-out systems—treating every layout as both refined composition and dependable engineering.',
   'Today, his craft sits at the intersection of restrained UI/UX design, responsive Tailwind CSS systems, full-stack MERN applications, and thoughtful AI-assisted web workflows.',
 ];
 
