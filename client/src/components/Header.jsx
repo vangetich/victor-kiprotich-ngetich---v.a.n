@@ -19,15 +19,15 @@ export function VanMonogram({ tone = 'dark' }) {
   const textColor = tone === 'dark' ? 'text-ink' : 'text-alabaster';
 
   return (
-    <span className="inline-flex items-center gap-3 whitespace-nowrap shrink-0">
+    <span className="inline-flex items-center gap-3.5 whitespace-nowrap shrink-0">
       <svg
-        width="30"
-        height="24"
+        width="36"
+        height="29"
         viewBox="0 0 30 24"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
-        className="shrink-0"
+        className="shrink-0 -translate-y-[1.5px]"
       >
         {/* Minimalist diagonal structural V / A / N vector motif */}
         <line x1="2" y1="3" x2="10.5" y2="21" stroke={strokeColor} strokeWidth="1.4" strokeLinecap="square" />

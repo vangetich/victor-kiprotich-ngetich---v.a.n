@@ -3,6 +3,7 @@ import { api } from '../services/api';
 import ApertureStage from '../components/ApertureStage';
 import CraftLedger from '../components/CraftLedger';
 import SocialPictureLinks from '../components/SocialPictureLinks';
+import ProjectScopeModal from '../components/ProjectScopeModal';
 import { HumanThreadMark } from '../components/LivingSpine';
 import { FALLBACK_PROJECTS } from '../data/fallbackProjects';
 import portraitImg from '../assets/van-portrait.jpg';
@@ -64,6 +65,8 @@ export default function HomePage() {
   const [isLiveApi, setIsLiveApi] = useState(false);
   const [loading, setLoading] = useState(true);
   const [activePrincipleId, setActivePrincipleId] = useState(null);
+  const [inspectScopeId, setInspectScopeId] = useState(null);
+  const messageRef = useRef(null);
   const [philosophyRevealed, setPhilosophyRevealed] = useState(() => {
     if (typeof window === 'undefined') return true;
     return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -448,7 +451,7 @@ export default function HomePage() {
       <section
         id="contact"
         aria-labelledby="contact-heading"
-        className="relative z-[31] scroll-mt-[72px] border-t border-hairline bg-alabaster pb-20 md:pb-28"
+        className="relative z-[31] scroll-mt-[72px] border-t border-hairline bg-alabaster pb-6"
       >
         {/* Spine continuation terminating cleanly at crosshair */}
         <div aria-hidden="true" className="pointer-events-none relative h-[68px] w-full">
@@ -578,9 +581,19 @@ export default function HomePage() {
               </div>
 
               <fieldset>
-                <legend className="block text-[0.7rem] tracking-[0.08em] uppercase text-ink-muted">
-                  Project Scope
-                </legend>
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <legend className="text-[0.7rem] tracking-[0.08em] uppercase text-ink-muted">
+                    Project Scope
+                  </legend>
+                  <button
+                    type="button"
+                    onClick={() => setInspectScopeId(form.scope)}
+                    className="inline-flex items-center gap-1 text-[0.7rem] text-ink-muted underline decoration-hairline-strong underline-offset-4 transition-colors hover:text-ink hover:decoration-ochre cursor-pointer focus-visible:ring-1 focus-visible:ring-ochre focus-visible:outline-none"
+                  >
+                    <span>Role summary: {form.scope}</span>
+                    <span aria-hidden="true" className="text-ochre">↗</span>
+                  </button>
+                </div>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {SCOPES.map((scope) => {
                     const isSelected = form.scope === scope;
@@ -608,6 +621,7 @@ export default function HomePage() {
                   Brief Message *
                 </label>
                 <textarea
+                  ref={messageRef}
                   id="message"
                   rows={4}
                   required
@@ -646,6 +660,19 @@ export default function HomePage() {
           <SocialPictureLinks />
         </div>
       </section>
+
+      {inspectScopeId && (
+        <ProjectScopeModal
+          activeScopeId={inspectScopeId}
+          onSelectScope={setInspectScopeId}
+          onClose={() => setInspectScopeId(null)}
+          onUseForInquiry={(id) => {
+            setForm((prev) => ({ ...prev, scope: id }));
+            setInspectScopeId(null);
+            window.setTimeout(() => messageRef.current?.focus(), 40);
+          }}
+        />
+      )}
     </main>
   );
 }
