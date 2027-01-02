@@ -1,6 +1,7 @@
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import Header, { VanMonogram } from './components/Header';
 import { LivingSpineOverlay } from './components/LivingSpine';
+import { SocialIconLinks } from './components/SocialPictureLinks';
 import HomePage from './pages/HomePage';
 import ProjectDetail from './pages/ProjectDetail';
 import AdminDashboard from './pages/AdminDashboard';
@@ -64,9 +65,12 @@ export default function App() {
               </nav>
             </div>
 
-            <p className="max-w-[78ch] border-t border-hairline-inverse pt-4 text-xs leading-relaxed text-alabaster/60">
-              Victor Kiprotich Ngetich (V.A.N) — Multidisciplinary designer and full-stack developer bridging art, advertising, product design, and AI tools to build calm, durable digital products.
-            </p>
+            <div className="flex flex-col gap-3 border-t border-hairline-inverse pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="max-w-[72ch] text-xs leading-relaxed text-alabaster/60">
+                Victor Kiprotich Ngetich (V.A.N) — Multidisciplinary designer and full-stack developer bridging art, advertising, product design, and AI tools to build calm, durable digital products.
+              </p>
+              <SocialIconLinks />
+            </div>
           </div>
         </footer>
       </div>

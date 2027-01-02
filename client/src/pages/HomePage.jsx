@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../services/api';
 import ApertureStage from '../components/ApertureStage';
 import CraftLedger from '../components/CraftLedger';
+import SocialPictureLinks from '../components/SocialPictureLinks';
 import { HumanThreadMark } from '../components/LivingSpine';
 import { FALLBACK_PROJECTS } from '../data/fallbackProjects';
 import portraitImg from '../assets/van-portrait.jpg';
@@ -641,6 +642,8 @@ export default function HomePage() {
               </div>
             </form>
           </div>
+
+          <SocialPictureLinks />
         </div>
       </section>
     </main>
